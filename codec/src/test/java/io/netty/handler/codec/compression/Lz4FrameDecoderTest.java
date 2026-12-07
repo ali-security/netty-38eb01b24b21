@@ -27,6 +27,7 @@ import java.util.Arrays;
 
 import static io.netty.handler.codec.compression.Lz4Constants.*;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 public class Lz4FrameDecoderTest extends AbstractDecoderTest {
 
@@ -45,7 +46,8 @@ public class Lz4FrameDecoderTest extends AbstractDecoderTest {
 
     @Override
     protected EmbeddedChannel createChannel() {
-        return new EmbeddedChannel(new Lz4FrameDecoder(true));
+        // Use max limit of 31 MB as we want to test that we reject 32 MB in one of the tests
+        return new EmbeddedChannel(new Lz4FrameDecoder(true, 31 * 1024 * 1024));
     }
 
     @Test
@@ -88,6 +90,26 @@ public class Lz4FrameDecoderTest extends AbstractDecoderTest {
                 channel.writeInbound(in);
             }
         }, "invalid decompressedLength");
+    }
+
+    @Test
+    public void testTooLargeDecompressedLength() {
+        final ByteBuf buf = Unpooled.buffer(22, 22);
+        buf.writeLong(MAGIC_NUMBER);
+        buf.writeByte(BLOCK_TYPE_COMPRESSED | 0x0F);
+        buf.writeIntLE(1);
+        buf.writeIntLE(1 << 25);
+        buf.writeIntLE(0);
+        buf.writeByte(0);
+
+        DecompressionException e = assertThrows(DecompressionException.class, new Executable() {
+            @Override
+            public void execute() {
+                channel.writeInbound(buf);
+            }
+        });
+        // The block must be rejected from its header, before the decompression buffer is allocated.
+        assertTrue(e.getMessage().contains("decompressedLength too large"), e.getMessage());
     }
 
     @Test
