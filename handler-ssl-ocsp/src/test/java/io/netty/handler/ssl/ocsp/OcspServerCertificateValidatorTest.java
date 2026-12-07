@@ -29,6 +29,7 @@ import io.netty.channel.socket.nio.NioSocketChannel;
 import io.netty.handler.ssl.SslContext;
 import io.netty.handler.ssl.SslContextBuilder;
 import io.netty.handler.ssl.util.InsecureTrustManagerFactory;
+import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 
 import java.util.concurrent.CountDownLatch;
@@ -40,6 +41,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class OcspServerCertificateValidatorTest {
 
     @Test
+    @Disabled("Live-network test: the netty.io certificate no longer carries an OCSP responder URL, "
+            + "so OcspClient cannot query it (\"Unable to find OCSP responder URL in Certificate\")")
     void connectUsingHttpAndValidateCertificateUsingOcspTest() throws Exception {
         final AtomicBoolean ocspStatus = new AtomicBoolean();
         EventLoopGroup eventLoopGroup = new NioEventLoopGroup();

@@ -7,6 +7,8 @@ services:
     build:
       args:
         java_version : "20.3.6.r11-grl"
+        java_url : "https://github.com/graalvm/graalvm-ce-builds/releases/download/vm-20.3.6/graalvm-ce-java11-linux-amd64-20.3.6.tar.gz"
+        native_image_url : "https://github.com/graalvm/graalvm-ce-builds/releases/download/vm-20.3.6/native-image-installable-svm-java11-linux-amd64-20.3.6.jar"
 
   build:
     image: netty:centos-6-1.11

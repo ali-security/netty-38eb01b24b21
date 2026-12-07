@@ -26,10 +26,18 @@ RUN curl -s "https://get.sdkman.io" | bash
 
 ARG java_version="8.0.302-zulu"
 ENV JAVA_VERSION $java_version
+# Optional JDK tarball URL, for a version SDKMAN! no longer serves; it is registered with SDKMAN! as a local version
+# and linked as 'current' by hand (`sdk default` is a native binary that needs a newer glibc than CentOS 6 ships).
+ARG java_url=""
 
 # Installing Java removing some unnecessary SDKMAN files
 RUN bash -c "source $HOME/.sdkman/bin/sdkman-init.sh && \
-    yes | sdk install java $JAVA_VERSION && \
+    if [ -n '$java_url' ]; then \
+      mkdir -p /opt/jdk && curl -fsSL '$java_url' | tar -xz -C /opt/jdk --strip-components=1 && \
+      sdk install java $JAVA_VERSION /opt/jdk && ln -sfn /opt/jdk $HOME/.sdkman/candidates/java/current; \
+    else \
+      yes | sdk install java $JAVA_VERSION; \
+    fi && \
     rm -rf $HOME/.sdkman/archives/* && \
     rm -rf $HOME/.sdkman/tmp/*"
 
@@ -41,4 +49,6 @@ RUN yum clean all && \
     rm -rf /var/cache/yum
 
 # when the JDK is GraalVM install native-image
-RUN if [ -O /root/.sdkman/candidates/java/current/bin/gu ]; then /root/.sdkman/candidates/java/current/bin/gu install native-image; else echo "Not GraalVM, skip installation of native-image" ; fi
+# (from the release's installable jar when native_image_url is set: the GraalVM component catalog that `gu install native-image` reads is gone)
+ARG native_image_url=""
+RUN if [ -O /root/.sdkman/candidates/java/current/bin/gu ]; then if [ -n "$native_image_url" ]; then curl -fsSL -o /tmp/native-image.jar "$native_image_url" && /root/.sdkman/candidates/java/current/bin/gu install -L /tmp/native-image.jar && rm -f /tmp/native-image.jar; else /root/.sdkman/candidates/java/current/bin/gu install native-image; fi; else echo "Not GraalVM, skip installation of native-image" ; fi
